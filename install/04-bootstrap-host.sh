@@ -106,6 +106,23 @@ if ! ls "$HOME/Library/Fonts"/FiraCode*.ttf >/dev/null 2>&1; then
   unzip -q "$tmp/firacode.zip" -d "$tmp/fira"
   cp "$tmp"/fira/ttf/*.ttf "$HOME/Library/Fonts/"
   rm -rf "$tmp"
+  # macOS reads new files in ~/Library/Fonts only at login, so register them for this session too (CoreText; swift
+  # comes with the Command Line Tools)
+  swift -suppress-warnings - "$HOME/Library/Fonts"/FiraCode*.ttf <<'EOF' || echo "    Fira Code loads at the next login"
+import CoreText
+import Foundation
+
+// Session scope: from the next login on, macOS loads ~/Library/Fonts by itself
+let urls = CommandLine.arguments.dropFirst().map { URL(fileURLWithPath: $0) } as CFArray
+var errors: Unmanaged<CFArray>?
+guard CTFontManagerRegisterFontsForURLs(urls, .session, &errors) else {
+  for case let err as Error in (errors?.takeRetainedValue() as? [Any]) ?? [] {
+    print("    \(err.localizedDescription)")
+  }
+  exit(1)
+}
+print("    Fira Code ready")
+EOF
 fi
 
 if [ "$UPGRADE" = 1 ]; then
