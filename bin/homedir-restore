@@ -389,6 +389,7 @@ copy_dir() {
   if [ "$rc" = 0 ]; then
     secure "$2"
     if [ "$1" = projects/ ]; then rm -f "$REPO_MARKER"; fi
+    reload_after "$1"
     return 0
   fi
   FAILED+=("~/$1 (rsync exit $rc; re-run to resume)")
@@ -460,6 +461,7 @@ reload_after() {
       /System/Library/PrivateFrameworks/SystemAdministration.framework/Resources/activateSettings -u ;;
     */com.apple.dock.plist) killall Dock ;;
     */com.apple.wallpaper/Store/Index.plist) killall WallpaperAgent ;;
+    Library/Services/*) /System/Library/CoreServices/pbs -update ;;
     *) return 0 ;;
   esac || echo "    could not apply ~/$1 now: it applies after a logout" >&2
 }

@@ -95,6 +95,8 @@ apps Library/Preferences/com.apple.dock.plist
 apps Library/Preferences/com.apple.HIToolbox.plist
 # Each display's desktop picture and screen saver (macOS 14+; a picture of your own must be at the same path)
 apps Library/Application Support/com.apple.wallpaper/Store/Index.plist
+# Automator Quick Actions and services (Finder's right-click > Quick Actions, the Services menu)
+apps Library/Services/
 apps Library/Application Support/iTerm2/
 
 vault Documents/Obsidian/
