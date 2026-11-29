@@ -64,7 +64,14 @@ First save the old Mac's state ([Saving Mac state before reinstall](#saving-mac-
 
 ### 2. 1Password, secrets, homedir, macOS preferences, host tools
 
-GitHub SSH goes through 1Password's SSH agent (the restored `~/.ssh/config` points `github.com` at it). homedir is public, so it clones anonymously over https and only pushes go over SSH; 04's private Go tools need the agent too, so set 1Password up first: download it from https://1password.com/downloads/mac, sign in, and turn on **Settings → Developer → Use the SSH agent**. Then:
+GitHub SSH goes through 1Password's SSH agent (the restored `~/.ssh/config` points `github.com` at it). homedir is public, so it clones anonymously over https and only pushes go over SSH; 04's private Go tools need the agent too, so set 1Password up first. The first two steps happen in its window: 1Password has no supported way to sign in or turn the agent on from a script.
+
+1. Download it from https://1password.com/downloads/mac, open it and sign in.
+2. Turn on the SSH agent: **Settings → Developer → Use the SSH agent**. If it offers to change `~/.ssh/config`, skip that: the restore below brings yours back, which already points `github.com` at the agent.
+3. Make 1Password the Mac's password manager: in **System Settings → General → AutoFill & Passwords**, under **AutoFill from**, turn **1Password** on and **Passwords** off, so apps and Safari offer 1Password to save and fill passwords and passkeys and Apple Passwords stops offering. In **Safari → Settings → AutoFill**, also untick **User names and passwords**.
+4. Review what iCloud keeps: **System Settings → (your name) → iCloud → Passwords** (under **See All** if it isn't listed), **Sync this Mac**. On, this Mac's Apple Passwords, passkeys and Wi-Fi networks are backed up to iCloud and synced with your other Apple devices; off, they stay on this Mac only. Step 3 doesn't change this: passwords already in iCloud stay there until you delete them in the Passwords app.
+
+Then:
 
 ```sh
 # Re-link the backup folder on the external drive (named for the day the backup was made)
@@ -74,6 +81,10 @@ ln -sfn /Volumes/<Drive>/reinstall.<YYYY-MM-DD> ~/BACKUP_FOLDER
 # AWS, kube, CAs, glab, Viscosity, Insomnia, the ClickHouse MCP servers (a personal Mac: --only secrets). The backup
 # carries this script.
 bash ~/BACKUP_FOLDER/homedir-restore --only secrets,work
+
+# Check the SSH agent: 1Password asks you to approve the key, then GitHub answers "Hi <you>! You've successfully
+# authenticated" (and exits 1, as it gives no shell)
+ssh -T git@github.com
 
 # Clone homedir anonymously: no git config (so no SSH rewrite from config-work) and no prompts, so 1Password stays out
 # of it; pushes still go over SSH
