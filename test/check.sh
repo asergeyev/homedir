@@ -58,6 +58,11 @@ awk '/^=== demo-wt ===$/, /^$/' "$B/git-report/summary.txt" | grep -qE '^[0-9a-f
 ok $? "the git report lists a commit on a worktree's detached HEAD"
 [ -s "$B/git-report/demo.unstaged.diff" ]
 ok $? "the git report saves an uncommitted change"
+mkdir -p "$TMP/no-work"
+HOME=$OLD bin/homedir-backup --to "$TMP/no-work" --omit-work >"$TMP/no-work.log" 2>&1 &&
+  [ -f "$TMP/no-work/home/.ssh/fixture.txt" ] && [ ! -e "$TMP/no-work/home/.ssh/config-work" ] &&
+  [ ! -e "$TMP/no-work/home/.zprofile-work" ]
+ok $? "--omit-work leaves out the work items, ~/.ssh/config-work inside the secrets' ~/.ssh/ too"
 
 # not_same OUTPUT: the plan's item lines that aren't "same"
 not_same() {
@@ -103,6 +108,9 @@ for n in 'foo[1]' 'bar*baz' 'x\y[1]' 'q?x' plain-link; do
   [ -L "$NEW/.config/zed/$n" ] || kept=1
 done
 ok $kept "symlinks here whose names hold [ * ? or \\ stay"
+HOME=$NEW bin/homedir-restore --from "$B" --only secrets >"$TMP/secrets.log" 2>&1 &&
+  [ -f "$NEW/.ssh/fixture.txt" ] && [ ! -e "$NEW/.ssh/config-work" ]
+ok $? "--only secrets leaves the work group's ~/.ssh/config-work for later"
 HOME=$NEW bin/homedir-restore --from "$B" --only projects >"$TMP/projects.log" 2>&1
 ok $? "--only projects"
 mkdir -p "$NEW/.local/state/homedir"
@@ -118,8 +126,9 @@ ok $? "--all prints no error"
 ok $? "the homedir clone here is left alone"
 [ "$(git -C "$NEW/projects/demo" log -1 --format=%s 2>/dev/null)" = "not pushed" ]
 ok $? "a repo comes back with its unpushed commit"
-[ "$(stat -f %Lp "$NEW/.ssh/fixture.txt")" = 600 ] && [ "$(stat -f %Lp "$NEW/.ssh")" = 700 ]
-ok $? "secrets come back owner-only"
+[ "$(stat -f %Lp "$NEW/.ssh/fixture.txt")" = 600 ] && [ "$(stat -f %Lp "$NEW/.ssh")" = 700 ] &&
+  [ "$(stat -f %Lp "$NEW/.ssh/config-work")" = 600 ]
+ok $? "secrets and work come back owner-only"
 [ "$(jq -c '.mcpServers | keys' "$NEW/.claude.json" 2>/dev/null)" = '["mcp-clickhouse-fixture","other-fixture"]' ]
 ok $? "MCP servers are merged into ~/.claude.json"
 out=$(HOME=$NEW bin/homedir-restore --from "$B" 2>&1)

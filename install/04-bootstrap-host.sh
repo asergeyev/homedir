@@ -2,12 +2,11 @@
 # 04-bootstrap-host.sh [--upgrade] — Install host toolchain with ZERO Homebrew (Apple Silicon, Option A + OrbStack).
 # Installs: mise (+ Go, Node, pnpm, uv, delta, gh, glab, jq, oasdiff, rg, shellcheck, yq, mc), Python via uv,
 # ClickHouse client, Claude Code and Antigravity CLIs, Go dev tools (gopls, gofumpt, golangci-lint-v2, dlv, garble,
-# protoc-gen-go, docker-credential-ecr-login, plus the private ones ~/.zprofile-work lists), and Fira Code font.
+# protoc-gen-go, docker-credential-ecr-login), and Fira Code font; the private Go tools come with 11-work-tools.sh.
 # (Docker CLI, compose, and buildx come bundled with OrbStack.app.)
 # --upgrade (what homedir-upgrade runs) also brings what is already installed to its newest version: mise and its
 # tools, the uv Pythons' patch releases, the ClickHouse client and the two CLIs. The Go tools always reinstall at
-# @latest. Git runs anonymous (lib/common.sh anon_git), so the public fetches never ask 1Password; only the private Go
-# tools from ~/.zprofile-work use your git config and SSH agent, and the script says so before them.
+# @latest. Git runs anonymous (lib/common.sh anon_git), so its fetches never ask 1Password.
 set -euo pipefail
 . "$(dirname "$0")/../lib/common.sh"
 
@@ -71,19 +70,6 @@ go install google.golang.org/protobuf/cmd/protoc-gen-go@latest
 go install mvdan.cc/garble@latest
 # Docker's credsStore (set by 10-setup-orbstack.sh): ECR tokens from the AWS profile, no docker login or keychain
 go install github.com/awslabs/amazon-ecr-credential-helper/ecr-login/cli/docker-credential-ecr-login@latest
-# Private Go tools from your work settings, restored with the SSH keys in README step 2: ~/.zprofile-work lists them in
-# GO_WORK_TOOLS and sets their GOPRIVATE, and ~/.config/git/config-work rewrites their URLs to SSH
-if [ -f "$HOME/.zprofile-work" ]; then (
-  # shellcheck source=/dev/null
-  . "$HOME/.zprofile-work"
-  if [ -n "${GO_WORK_TOOLS:-}" ]; then
-    echo "==> Private Go tools over SSH with your git config: 1Password may ask to approve the key"
-    anon_git_off
-    for tool in $GO_WORK_TOOLS; do
-      go install "$tool"
-    done
-  fi
-); fi
 
 echo "==> 6/6 Installing the Claude Code and Antigravity CLIs and Fira Code font..."
 if ! command -v claude >/dev/null 2>&1; then

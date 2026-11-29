@@ -1,7 +1,7 @@
 # .zprofile-work — work-only shell settings. ~/.zprofile sources this file last, so what it sets wins.
-# install/04-bootstrap-host.sh sources it too, under bash with `set -u`: keep to VAR=value, export and alias lines.
-# homedir is public, so it ships only these comments; your real copy comes back from the backup with the secrets
-# (README step 2), before 04 installs the private Go tools it lists.
+# install/11-work-tools.sh sources it too, under bash with `set -u`: keep to VAR=value, export and alias lines.
+# homedir is public, so it ships only these comments; your real copy comes back from the backup in its work group
+# (README step 6), before 11 installs the private Go tools it lists.
 # Likely candidates (uncomment and fill in):
 #
 # Private Go modules: fetched directly, skipping the public proxy and checksum database (pair each with an SSH
@@ -11,7 +11,7 @@
 # A self-hosted GitLab whose TLS certificate Go can't verify
 # export GOINSECURE="gitlab.company.example"
 #
-# Private Go tools 04-bootstrap-host.sh installs once GOPRIVATE is set (space-separated `go install` targets)
+# Private Go tools install/11-work-tools.sh installs once GOPRIVATE is set (space-separated `go install` targets)
 # GO_WORK_TOOLS="github.com/orgname/repo/cmd/tool@latest"
 #
 # A work CA for tools that take a file path (the dev VMs trust every *.crt in ~/.config/ca-certificates)

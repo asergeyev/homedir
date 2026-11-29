@@ -6,7 +6,7 @@ Workstation setup for Apple Silicon macOS with **zero Homebrew**, applied by rei
   - Xcode Command Line Tools (`git`, `make`, `ssh`, `curl`)
   - [`mise`](https://mise.jdx.dev/) for runtimes and core CLIs: `go` (latest 1.x), `node`, `pnpm`, `uv`, `jq`, `yq`, `gh`, `glab`, `rg`, `delta`, `oasdiff`, `shellcheck`, `mc` (Midnight Commander, from conda-forge)
   - `uv`-managed Python: the newest is the default `python3`/`python` in `~/.local/bin`, with 3.12 alongside for irregular CA clients
-  - Go tools in `~/go/bin` (`gopls`, `gofumpt`, `golangci-lint-v2`, `dlv`, `garble`, `protoc-gen-go`, `docker-credential-ecr-login`, plus the private ones your `~/.zprofile-work` lists)
+  - Go tools in `~/go/bin` (`gopls`, `gofumpt`, `golangci-lint-v2`, `dlv`, `garble`, `protoc-gen-go`, `docker-credential-ecr-login`; the private ones your `~/.zprofile-work` lists come with [work](#6-add-work-any-time-later))
   - OrbStack for `docker`, `docker compose`, `docker buildx` and the Linux machines below, with one 20 GB memory limit for all of them, not started at login. Docker's `credsStore` is `ecr-login`, so ECR images pull with your `AWS_PROFILE`; other registries pull anonymously.
   - Standalone `clickhouse` client
   - VS Code (Zed optional), Claude.app and Antigravity.app with their CLIs (`claude`, `agy`); the rest in [`APPS.md`](APPS.md)
@@ -14,7 +14,7 @@ Workstation setup for Apple Silicon macOS with **zero Homebrew**, applied by rei
   - `dev`: Ubuntu toolbox for `aws`, `ansible`, `terraform`/`tf`, `terragrunt`, `kubectl`, `k9s`, `helm`, `trivy`, `nmap`, `iperf3`. On the host each is a `~/.local/bin` link to `bin/vm-shim`, which runs it in `dev` with your AWS profile, region and `KUBECONFIG`, never secrets (`kubectl` is OrbStack's own; `dev kubectl` runs the VM's). The VM home links `~/.aws`, `~/.kube`, `~/.ssh`, `~/.s3cfg` and `~/.config/{gh,glab-cli}` to the Mac copies and trusts every CA in `~/.config/ca-certificates/`.
   - `clickhouse`: scratch instance, latest version by default; stopped until `orbctl start clickhouse`.
 
-A minimal reinstall works without internet too: the restore needs only what macOS ships and the backup carries homedir, so restore `secrets,work,~/projects/homedir/` instead of cloning, run `01`–`03`, and continue from `04` once online.
+A minimal reinstall works without internet too: the restore needs only what macOS ships and the backup carries homedir, so restore `secrets,~/projects/homedir/` instead of cloning, run `01`–`03`, and continue from `04` once online.
 
 ## Configs: copied, compared with homedir-sync
 
@@ -42,7 +42,7 @@ Nothing compares the `seed` ones, so a change in one worth giving the next Mac s
 claude "Follow conf/review-configs.md"
 ```
 
-The zsh and git configs are personal. Work settings go in `~/.zprofile-work`, sourced last by `~/.zprofile` (`GOPRIVATE`, the private Go tools `04` installs, work aliases), and `~/.config/git/config-work`, included last by the git config (a work `[user]`, SSH rewrites for private orgs). homedir ships both as commented templates (tools `zsh-work` and `git-work`, so `--reset zsh,git` leaves them alone; never synced, so your work settings stay out of this repo); the restore brings yours back in its `work` group.
+The zsh and git configs are personal. Work settings go in `~/.zprofile-work`, sourced last by `~/.zprofile` (`GOPRIVATE`, the private Go tools `11` installs, work aliases), and `~/.config/git/config-work`, included last by the git config (a work `[user]`, SSH rewrites for private orgs). homedir ships both as commented templates (tools `zsh-work` and `git-work`, so `--reset zsh,git` leaves them alone; never synced, so your work settings stay out of this repo); the restore brings yours back in its `work` group, with the work SSH hosts in `~/.ssh/config-work` ([step 6](#6-add-work-any-time-later)).
 
 Scripts in `bin/`, the dev-VM shims, the Lima templates and the xbar plugin stay symlinks into this checkout. `03` also links `bin/agentic/`, Claude Code's warn-only Bash hooks, into `~/.claude/hooks/`; a hook removed here leaves a dangling link there to delete.
 
@@ -64,7 +64,7 @@ First save the old Mac's state ([Saving Mac state before reinstall](#saving-mac-
 
 ### 2. 1Password, secrets, homedir, macOS preferences, host tools
 
-GitHub SSH goes through 1Password's SSH agent (the restored `~/.ssh/config` points `github.com` at it). homedir is public, so it clones anonymously over https and only pushes go over SSH; 04's private Go tools need the agent too, so set 1Password up first. The first two steps happen in its window: 1Password has no supported way to sign in or turn the agent on from a script.
+GitHub SSH goes through 1Password's SSH agent (the restored `~/.ssh/config` points `github.com` at it). homedir is public, so it clones anonymously over https and only pushes (and step 6's private Go tools) go over SSH; set 1Password up first. The first two steps happen in its window: 1Password has no supported way to sign in or turn the agent on from a script.
 
 1. Download it from https://1password.com/downloads/mac, open it and sign in.
 2. Turn on the SSH agent: **Settings → Developer → Use the SSH agent**. If it offers to change `~/.ssh/config`, skip that: the restore below brings yours back, which already points `github.com` at the agent.
@@ -77,17 +77,15 @@ Then:
 # Re-link the backup folder on the external drive (named for the day the backup was made)
 ln -sfn /Volumes/<Drive>/reinstall.<YYYY-MM-DD> ~/BACKUP_FOLDER
 
-# Secrets first (SSH keys for pushing and for 04's private Go tools) and the work group: work zsh and git settings,
-# AWS, kube, CAs, glab, Viscosity, Insomnia, the ClickHouse MCP servers (a personal Mac: --only secrets). The backup
-# carries this script.
-bash ~/BACKUP_FOLDER/homedir-restore --only secrets,work
+# Secrets first: SSH and GPG keys, the GitHub CLI login, shell history. Work comes later (step 6). The backup carries
+# this script.
+bash ~/BACKUP_FOLDER/homedir-restore --only secrets
 
 # Check the SSH agent: 1Password asks you to approve the key, then GitHub answers "Hi <you>! You've successfully
 # authenticated" (and exits 1, as it gives no shell)
 ssh -T git@github.com
 
-# Clone homedir anonymously: no git config (so no SSH rewrite from config-work) and no prompts, so 1Password stays out
-# of it; pushes still go over SSH
+# Clone homedir anonymously: no git config and no prompts, so 1Password stays out of it; pushes still go over SSH
 mkdir -p ~/projects
 GIT_CONFIG_GLOBAL=/dev/null GIT_TERMINAL_PROMPT=0 git clone https://github.com/asergeyev/homedir.git ~/projects/homedir
 cd ~/projects/homedir
@@ -110,12 +108,6 @@ exec zsh -l
 ```
 
 Then add desktops in Mission Control up to 4 on the main display, for the ⌘1–⌘4 shortcuts step 4 restores: they have per-Mac ids, so the backup can't carry them. The ⌘' shortcut applies after a logout; one at the end (step 5) covers it and the restore.
-
-**Private Go modules:** `04` sources `~/.zprofile-work` for `GOPRIVATE` and the private tools it installs, and `~/.config/git/config-work` sends those clones over SSH, so both work files and the SSH keys restored above must be in place. Check with:
-```sh
-# Should list refs over SSH without prompting for credentials
-git ls-remote https://github.com/orgname/<repo> HEAD
-```
 
 ### 3. GUI apps and OrbStack
 
@@ -164,7 +156,7 @@ Nothing comes back unasked: only what the manifest lists, and of that only what 
 ./bin/homedir-restore --guided
 ```
 
-- `--only` takes groups (`secrets work config claude apps vault projects personal`), paths in the backup (`~/x`, or a `~/BACKUP_FOLDER/home/x` path pasted from a listing; a directory or a file) and Claude Code MCP servers (`mcp:NAME`). `--guided` walks every group, or the `--only` list; `vault`, `projects` and `personal` go whole. `--all` restores every group at once and `--dry-run` shows the plan for `--only` or `--all`.
+- `--only` takes groups (`secrets work config claude apps vault projects personal`), paths in the backup (`~/x`, or a `~/BACKUP_FOLDER/home/x` path pasted from a listing; a directory or a file) and Claude Code MCP servers (`mcp:NAME`). `--guided` walks every group (skip `work` there until step 6), or the `--only` list; `vault`, `projects` and `personal` go whole. `--all` restores every group at once and `--dry-run` shows the plan for `--only` or `--all`.
 - Your configs come back over the copies homedir made in step 2. Afterwards `homedir-sync` shows which differ from homedir's, and `--diff` how. From a Mac not set up from homedir (like the old Homebrew one), keep homedir's (`./install/03-link-configs.sh --reset zsh,git` puts them back, yours kept as `.bak`) and take over only what's personal: its `.zprofile` loads Homebrew and its `.zshrc` has no `mise activate`.
 - A file in both places gets the backup's copy. The restore deletes nothing, never replaces a symlink (homedir's links stay) and leaves repos already in `~/projects` alone; the summary lists what it left. A directory leaves out the manifest items inside it, which come with their own group. An interrupted run resumes when you run it again.
 - `secrets` and `work` get `go-rwx`. App and macOS preferences (iTerm2, Terminal, Safari, the keyboard shortcuts, the Dock with its hot corners, the input sources) go through `defaults import`. The shortcuts, the Dock, the desktop picture and screen saver, and the Quick Actions in `~/Library/Services` apply at once (the restore reloads them), the rest when you log out in step 5. iTerm2's, Terminal's and Safari's are skipped, and listed as failed, while that app runs, since it would write its own back over them. MCP servers are merged into `~/.claude.json` (the ClickHouse ones with `work`, the rest with `claude`), and after `claude` it checks that the hooks, status line and vault path its settings name exist.
@@ -190,6 +182,28 @@ Log out and back in: it applies step 2's ⌘' shortcut and the shortcuts, Dock a
 - **Menu bar items** (System Settings → Control Center): which icons show (Wi-Fi, Sound, battery percentage) and the clock's date and weekday.
 - **Logitech mouse buttons and scrolling:** come from Logi Options+'s own settings backup (step 3).
 - **Text replacements:** come back through iCloud. Shortcuts.app shortcuts do too, but only if its iCloud Sync is on (see [TODO.md](TODO.md)).
+
+### 6. Add work, any time later
+
+Steps 1–5 restore everything but the work group. To add it, quit Claude (the app and any `claude` session), Viscosity and Insomnia, link the backup folder as in step 2 and, from this checkout:
+
+```sh
+# Work zsh and git settings, the work SSH hosts (~/.ssh/config-work), AWS, kube, CAs, glab, Viscosity, Insomnia and
+# the ClickHouse MCP servers
+./bin/homedir-restore --only work
+
+# The private Go tools ~/.zprofile-work lists, over SSH with your git config (1Password asks to approve the key);
+# homedir-upgrade keeps them current from then on
+./install/11-work-tools.sh
+
+# The dev machine (step 4): link the work files into it and trust the work CAs
+orb -m dev bash -s < conf/orbstack/provision-dev.sh
+
+# Check the private modules: lists refs over SSH without prompting for credentials
+git ls-remote https://github.com/orgname/<repo> HEAD
+```
+
+New shells pick up the work zsh settings. Your `~/.ssh/config` loads the work hosts with `Include config-work` after its own, behind `Match all` so the include applies to every host; without the file, ssh skips it.
 
 ## Saving Mac state before reinstall
 
@@ -226,7 +240,7 @@ On the old Mac, from this checkout:
 
 1. **One tool per category:** OrbStack only (no Rancher Desktop, Colima, Podman, or Lima alongside it); `mise` + `uv` only (no Brew, `nvm`, `pyenv`, `rbenv`, `tfenv`); Insomnia only (no Bruno, Postman, Scalar).
 2. **Keep host `mise` lean:** heavy or rarely used infra CLIs live in the `dev` machine ([`conf/orbstack/provision-dev.sh`](conf/orbstack/provision-dev.sh)), which can be wiped and rebuilt.
-3. **Periodic upgrades:** `homedir-upgrade` (`./install/04-bootstrap-host.sh --upgrade`) brings mise and its tools, the uv Pythons' patch releases, the ClickHouse client, the Go tools and the `claude` and `agy` CLIs to their newest versions. Run `homedir-prune` afterwards.
+3. **Periodic upgrades:** `homedir-upgrade` (`./install/04-bootstrap-host.sh --upgrade`) brings mise and its tools, the uv Pythons' patch releases, the ClickHouse client, the Go tools and the `claude` and `agy` CLIs to their newest versions, and reinstalls the private Go tools your `~/.zprofile-work` lists (`11`). Run `homedir-prune` afterwards.
 4. **Periodic cleanup:** `homedir-prune` prunes `mise`, `uv` (skipped while something runs uv, as Claude Code's MCP servers do), Go build and test caches, Docker and old Claude Code CLI binaries, and lists the OrbStack and Lima machines with the disk each uses.
 5. **Skip vendor updater daemons:** Adobe Creative Cloud, Canon EOS Webcam Utility, JetBrains Toolbox and WiFiman, unless actively needed.
 

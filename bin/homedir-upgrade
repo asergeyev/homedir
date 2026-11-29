@@ -1,10 +1,15 @@
 #!/usr/bin/env bash
 # homedir-upgrade — periodic upgrade of the host toolchain: runs install/04-bootstrap-host.sh --upgrade (mise and its
-# tools, the uv Pythons' patch releases, the ClickHouse client, the Go tools, the claude and agy CLIs). Run
-# homedir-prune afterwards.
+# tools, the uv Pythons' patch releases, the ClickHouse client, the Go tools, the claude and agy CLIs), then, when
+# ~/.zprofile-work sets GO_WORK_TOOLS, install/11-work-tools.sh for those private Go tools. Run homedir-prune
+# afterwards.
 set -euo pipefail
 
 [ $# = 0 ] || { echo "Usage: $(basename "$0")" >&2; exit 2; }
 # Through the ~/.local/bin link 03 makes, so the repo is where the link points
 SRC="$(cd "$(dirname "$(readlink -f "$0")")/.." && pwd)"
-exec "$SRC/install/04-bootstrap-host.sh" --upgrade
+"$SRC/install/04-bootstrap-host.sh" --upgrade
+# 03 seeds ~/.zprofile-work as a template whose GO_WORK_TOOLS line is a comment, so only a set one counts
+if grep -Eqs '^[[:space:]]*(export[[:space:]]+)?GO_WORK_TOOLS=' "$HOME/.zprofile-work"; then
+  "$SRC/install/11-work-tools.sh"
+fi

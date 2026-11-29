@@ -31,13 +31,15 @@ secrets .zsh_history
 # gpg-agent sockets
 - .gnupg/S.*
 
-# Work, restored with the secrets in README step 2: 04-bootstrap-host.sh installs the private Go tools .zprofile-work
-# lists, which needs its GOPRIVATE and config-work's SSH rewrites. A personal-only Mac leaves this group out.
+# Work, restored any time after the install (README step 6); 11-work-tools.sh then installs the private Go tools
+# .zprofile-work lists, through its GOPRIVATE and config-work's SSH rewrites. A personal-only Mac leaves this group out.
 work .aws/
 work .kube/
 work .s3cfg
 work .zprofile-work
 work .config/git/config-work
+# The work SSH hosts, which ~/.ssh/config includes (README step 6); the keys stay with the secrets
+work .ssh/config-work
 # CA certificates (PEM, *.crt) for host tools that take a path and for the dev VMs' trust store
 work .config/ca-certificates/
 # GitLab CLI login (holds its token)

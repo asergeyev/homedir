@@ -6,7 +6,7 @@ set -euo pipefail
 . "$(dirname "$0")/../lib/funcs.sh"
 
 try_install install_zip_app "Visual Studio Code" "https://update.code.visualstudio.com/latest/darwin-arm64/stable"
-# 1Password is installed by hand in README step 2: its SSH agent pushes to GitHub and fetches 04's private Go tools
+# 1Password is installed by hand in README step 2: its SSH agent pushes to GitHub and fetches 11's private Go tools
 try_install install_zip_app "iTerm" "https://iterm2.com/downloads/stable/latest"
 try_install install_dmg_app "Obsidian" "$(gh_asset_url 'obsidianmd/obsidian-releases' '^Obsidian-[0-9.]+\.dmg$')"
 try_install install_zip_app "Claude" "$(claude_zip_url)"

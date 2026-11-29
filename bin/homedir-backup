@@ -3,7 +3,7 @@
 # (keys, work files, configs, Claude Code, app profiles, Obsidian, ~/projects, ~/Documents, ~/Desktop, ~/Downloads)
 # into <backup>/home/, laid out exactly like ~, and writes a git report of unpushed work; --omit-work and
 # --omit-personal leave a group out. The backup also gets its own copy of homedir-restore and the manifest, so
-# on the new Mac it can restore the SSH keys and work files before homedir is cloned.
+# on the new Mac it can restore the SSH keys before homedir is cloned.
 set -euo pipefail
 
 usage() {
