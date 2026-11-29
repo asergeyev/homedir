@@ -69,7 +69,7 @@ while IFS= read -r line || [ -n "$line" ]; do
     # A skip that is also an item (Documents/Obsidian/ inside Documents/) is backed up as that item
     -:*) case "$ITEMS" in *"|$path|"*) ;; *) put "${path//\*/fixture}" skipped skipped.txt ;; esac ;;
     '*':*) put "projects/demo/$path" skipped skipped.txt ;;
-    *:Library/Preferences/*.plist) put_plist "$path" ;;
+    *:Library/Preferences/*.plist | *:Library/Containers/*/Data/Library/Preferences/*.plist) put_plist "$path" ;;
     # Valid JSON, as the restore reads Claude Code's settings
     *.json) put "$path" "{\"fixture\": \"$kind $path\"}" ;;
     *) put "$path" "$kind $path" ;;

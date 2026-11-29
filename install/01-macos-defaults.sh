@@ -1,21 +1,34 @@
 #!/usr/bin/env bash
-# 01-macos-defaults.sh — macOS preferences: key repeat speed and delay, mouse pointer speed and size, ⌘' for Writing
-# Tools (all as on the old Mac), all file extensions shown, no .DS_Store files on network shares, screenshots in
-# ~/Pictures/Screenshots, ~/projects in the Finder sidebar. Turns the firewall on (asking for an admin password when
-# it's off) and says whether FileVault is off. Safe to re-run.
+# 01-macos-defaults.sh — macOS preferences: ⌘' for Writing Tools and the mouse pointer size (as on the old Mac), the
+# Russian (PC) input source, all file extensions shown, no .DS_Store files on network shares, screenshots in
+# ~/Pictures/Screenshots, ~/projects in the Finder sidebar. Turns on Touch ID for sudo and the firewall (saying why
+# before sudo asks) and says whether FileVault is off. Safe to re-run.
 set -euo pipefail
 . "$(dirname "$0")/../lib/common.sh"
 
-echo "==> Keyboard: fast key repeat, ⌘' for Show Writing Tools (apply after logging out and back in)..."
-defaults write NSGlobalDomain KeyRepeat -int 2
-defaults write NSGlobalDomain InitialKeyRepeat -int 15
+echo "==> Keyboard: ⌘' for Show Writing Tools (applies after logging out and back in)..."
 defaults write NSGlobalDomain NSUserKeyEquivalents -dict-add "Show Writing Tools" "@'"
 
-echo "==> Mouse: pointer speed and size..."
-defaults write NSGlobalDomain com.apple.mouse.scaling -float 1
+echo "==> Mouse: pointer size..."
 # macOS can refuse writes to the Accessibility domain from a terminal without Full Disk Access
 defaults write com.apple.universalaccess mouseDriverCursorSize -float 1.29 2>/dev/null ||
   echo "    could not set the pointer size: System Settings > Accessibility > Display > Pointer size"
+
+echo "==> Input sources: Russian (PC) next to U.S...."
+# The restore's input-source list (com.apple.HIToolbox) didn't show up in the menu after the last reinstall; the Text
+# Input Sources API applies at once. swift comes with the Command Line Tools.
+swift -suppress-warnings - com.apple.keylayout.RussianWin <<'EOF' || echo "    add it in System Settings > Keyboard"
+import Carbon
+
+// Enabling a source that's already on changes nothing
+for id in CommandLine.arguments.dropFirst() {
+  let filter = [kTISPropertyInputSourceID as String: id] as CFDictionary
+  guard let src = (TISCreateInputSourceList(filter, true)?.takeRetainedValue() as? [TISInputSource])?.first,
+    TISEnableInputSource(src) == noErr
+  else { print("    no input source \(id)"); exit(1) }
+  print("    on: \(id)")
+}
+EOF
 
 echo "==> Finder: show all file extensions, no .DS_Store files on network shares..."
 defaults write NSGlobalDomain AppleShowAllExtensions -bool true
@@ -54,7 +67,17 @@ else { exit(1) }
 print("    added \(target)")
 EOF
 
-echo "==> Security: the firewall on, FileVault checked..."
+echo "==> Security: Touch ID for sudo, the firewall on, FileVault checked..."
+# sudo_local is the file macOS updates leave alone; one that's already there without pam_tid is someone's own
+if ! grep -qs '^auth.*pam_tid\.so' /etc/pam.d/sudo_local; then
+  if [ -e /etc/pam.d/sudo_local ]; then
+    echo "    /etc/pam.d/sudo_local has no pam_tid.so: add 'auth sufficient pam_tid.so' to it for Touch ID"
+  else
+    printf '%s\n' '# Touch ID for sudo (homedir install/01)' 'auth       sufficient     pam_tid.so' |
+      as_root "turn on Touch ID for sudo (/etc/pam.d/sudo_local)" tee /etc/pam.d/sudo_local >/dev/null ||
+      echo "    could not turn on Touch ID for sudo"
+  fi
+fi
 FW=/usr/libexec/ApplicationFirewall/socketfilterfw
 case "$("$FW" --getglobalstate 2>&1)" in
   *disabled*)

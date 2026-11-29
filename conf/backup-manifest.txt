@@ -85,11 +85,16 @@ apps Library/Application Support/Code/User/keybindings.json
 apps Library/Application Support/Code/User/snippets/
 # A Library/Preferences plist goes through `defaults export` / `defaults import`, not a file copy
 apps Library/Preferences/com.googlecode.iterm2.plist
+apps Library/Preferences/com.apple.Terminal.plist
+# Safari's settings, in its sandbox container: backup and restore need Full Disk Access for the terminal
+apps Library/Containers/com.apple.Safari/Data/Library/Preferences/com.apple.Safari.plist
 # macOS keyboard shortcuts (Mission Control, Spotlight, ⌘1–⌘4 desktop switching), the Dock (apps, size, auto-hide,
-# hot corners, Spaces order) and input sources; desktops are per-Mac, so install/02-add-desktops.sh adds them
+# hot corners, Spaces order) and input sources; desktops are per-Mac, added by hand (README step 2)
 apps Library/Preferences/com.apple.symbolichotkeys.plist
 apps Library/Preferences/com.apple.dock.plist
 apps Library/Preferences/com.apple.HIToolbox.plist
+# Each display's desktop picture and screen saver (macOS 14+; a picture of your own must be at the same path)
+apps Library/Application Support/com.apple.wallpaper/Store/Index.plist
 apps Library/Application Support/iTerm2/
 
 vault Documents/Obsidian/

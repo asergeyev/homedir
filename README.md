@@ -82,14 +82,10 @@ GIT_CONFIG_GLOBAL=/dev/null GIT_TERMINAL_PROMPT=0 git clone https://github.com/a
 cd ~/projects/homedir
 git remote set-url --push origin git@github.com:asergeyev/homedir.git
 
-# macOS preferences: key repeat speed and delay, mouse pointer speed and size, ⌘' for Writing Tools, file extensions,
-# the screenshot folder, ~/projects in the Finder sidebar; the firewall on (says why, then asks for an admin password)
-# and a FileVault check
+# macOS preferences: ⌘' for Writing Tools, the pointer size, the Russian (PC) input source, file extensions, the
+# screenshot folder, ~/projects in the Finder sidebar; Touch ID for sudo and the firewall on (each says why, then asks
+# for an admin password) and a FileVault check
 ./install/01-macos-defaults.sh
-
-# 4 desktops on the main display, for the ⌘1–⌘4 shortcuts step 4 restores: clicks "+" in Mission Control, so macOS
-# asks to let your terminal control System Events (allow it) and for its Accessibility access (grant it, run again)
-./install/02-add-desktops.sh
 
 # Link scripts, Claude Code's hooks and the xbar plugin; copy the tool configs where none exist
 ./install/03-link-configs.sh
@@ -102,7 +98,7 @@ exec zsh -l
 ./install/04-bootstrap-host.sh
 ```
 
-The keyboard settings apply after a logout; one at the end (step 5) covers them and the restore. Desktops have per-Mac ids, so the backup can't carry them: if 02 can't add them (Mission Control's layout moves between macOS versions), add them by hand. You can remove the terminal's Accessibility access afterwards.
+Then add desktops in Mission Control up to 4 on the main display, for the ⌘1–⌘4 shortcuts step 4 restores: they have per-Mac ids, so the backup can't carry them. The ⌘' shortcut applies after a logout; one at the end (step 5) covers it and the restore.
 
 **Private Go modules:** `04` sources `~/.zprofile-work` for `GOPRIVATE` and the private tools it installs, and `~/.config/git/config-work` sends those clones over SSH, so both work files and the SSH keys restored above must be in place. Check with:
 ```sh
@@ -126,9 +122,9 @@ What gets installed and why: [`APPS.md`](APPS.md).
    ./install/07-install-safari-extensions.sh
    ```
 2. Open **OrbStack** (05 installed it) once and let it install its command-line tools (`orb`, `orbctl`, `docker`, `kubectl` into `/usr/local/bin`; it asks for an admin password). Its machines come in step 4.
-3. Link the VS Code CLI and install the curated extensions:
+3. Link the VS Code CLI (and Zed's, if 06 installed Zed) and install the curated extensions:
    ```sh
-   # VS Code CLI link and extensions
+   # code and zed CLI links, VS Code extensions
    ./install/08-vscode-extensions.sh
    ```
 
@@ -140,7 +136,7 @@ What gets installed and why: [`APPS.md`](APPS.md).
 
 ### 4. Restore the rest from the backup
 
-Nothing comes back unasked: only what the manifest lists, and of that only what you pick. Quit Claude (the app and any `claude` session), iTerm2, VS Code, Obsidian, Zed, Viscosity and Insomnia, then from Terminal.app:
+Nothing comes back unasked: only what the manifest lists, and of that only what you pick. Quit Claude (the app and any `claude` session), iTerm2, Safari, VS Code, Obsidian, Zed, Viscosity and Insomnia, then from Terminal.app. Safari's settings sit in its sandbox, which macOS hides from a terminal without Full Disk Access: open Safari once and quit it, and turn Terminal on in System Settings → Privacy & Security → Full Disk Access first. Terminal's own settings are skipped while you run it there; restore them afterwards from iTerm2 with `homedir-restore --only '~/Library/Preferences/com.apple.Terminal.plist'`.
 
 ```sh
 # The plan: each item, and whether it is new here, the same or different; changes nothing
@@ -160,7 +156,7 @@ Nothing comes back unasked: only what the manifest lists, and of that only what 
 - `--only` takes groups (`secrets work config claude apps vault projects personal`), paths in the backup (`~/x`, or a `~/BACKUP_FOLDER/home/x` path pasted from a listing; a directory or a file) and Claude Code MCP servers (`mcp:NAME`). `--guided` walks every group, or the `--only` list; `vault`, `projects` and `personal` go whole. `--all` restores every group at once and `--dry-run` shows the plan for `--only` or `--all`.
 - Your configs come back over the copies homedir made in step 2. Afterwards `homedir-sync` shows which differ from homedir's, and `--diff` how. From a Mac not set up from homedir (like the old Homebrew one), keep homedir's (`./install/03-link-configs.sh --reset zsh,git` puts them back, yours kept as `.bak`) and take over only what's personal: its `.zprofile` loads Homebrew and its `.zshrc` has no `mise activate`.
 - A file in both places gets the backup's copy. The restore deletes nothing, never replaces a symlink (homedir's links stay) and leaves repos already in `~/projects` alone; the summary lists what it left. A directory leaves out the manifest items inside it, which come with their own group. An interrupted run resumes when you run it again.
-- `secrets` and `work` get `go-rwx`. iTerm2's preferences, the keyboard shortcuts, the Dock and the input sources go through `defaults import` and take effect when you log out in step 5. MCP servers are merged into `~/.claude.json` (the ClickHouse ones with `work`, the rest with `claude`), and after `claude` it checks that the hooks, status line and vault path its settings name exist.
+- `secrets` and `work` get `go-rwx`. App and macOS preferences (iTerm2, Terminal, Safari, the keyboard shortcuts, the Dock with its hot corners, the input sources) go through `defaults import`. The shortcuts, the Dock and the desktop picture and screen saver apply at once (the restore reloads them), the rest when you log out in step 5. iTerm2's, Terminal's and Safari's are skipped, and listed as failed, while that app runs, since it would write its own back over them. MCP servers are merged into `~/.claude.json` (the ClickHouse ones with `work`, the rest with `claude`), and after `claude` it checks that the hooks, status line and vault path its settings name exist.
 - Then apply what came back: `mise install` for tools a restored `~/.config/mise/config.toml` adds, and `orb restart docker` if the backup had `~/.orbstack/config/docker.json`. Anything the backup missed: copy it from Time Machine.
 
 Then set up OrbStack and its machines, after `mise install` so the shims skip any CLI your mise config puts on the host:
@@ -175,8 +171,11 @@ After adding or removing a CA in `~/.config/ca-certificates/`, provision `dev` a
 
 ### 5. Log out, then set the rest by hand
 
-Log out and back in: it applies step 2's keyboard settings and the shortcuts, Dock and input sources the restore imported. Then set by hand what the backup can't carry:
+Log out and back in: it applies step 2's ⌘' shortcut and the shortcuts, Dock and input sources the restore imported. Then set by hand what the backup can't carry:
 
+- **Key repeat and pointer speed:** System Settings → Keyboard (Key repeat rate fastest, Delay until repeat shortest) and → Mouse (Tracking speed).
+- **Touch ID for sudo in iTerm2:** if sudo there still asks for the password, turn off iTerm2 → Settings → Advanced → "Allow sessions to survive logging out and back in".
+- **Printers and scanners:** System Settings → Printers & Scanners → Add Printer lists AirPrint printers on the network; a multifunction printer brings its scanner along. They live in the system's CUPS setup, not your home, so the backup can't carry them.
 - **Menu bar items** (System Settings → Control Center): which icons show (Wi-Fi, Sound, battery percentage) and the clock's date and weekday.
 - **Logitech mouse buttons and scrolling:** come from Logi Options+'s own settings backup (step 3).
 - **Text replacements:** come back through iCloud. Shortcuts.app shortcuts do too, but only if its iCloud Sync is on (see [TODO.md](TODO.md)).
@@ -198,7 +197,7 @@ On the old Mac, from this checkout:
    # Or have Claude Code review all of them, seed ones included, and propose changes to conf/
    claude "Follow conf/review-configs.md"
    ```
-3. Run the backup script. It copies everything [`conf/backup-manifest.txt`](conf/backup-manifest.txt) lists into `~/BACKUP_FOLDER/home/`, laid out like `~` (`~/projects` without `node_modules`/`.venv`/`.terraform`). It also saves to `extra/` the user-scope Claude Code MCP servers and a full copy of `~/.claude.json` (never restored whole; a project-local MCP server is only in there), writes a git report of every repo and worktree, and puts its own copy of `homedir-restore` and the manifest next to them. To back up something new, add a line to the manifest in the group the restore should bring it back with.
+3. Run the backup script. It copies everything [`conf/backup-manifest.txt`](conf/backup-manifest.txt) lists into `~/BACKUP_FOLDER/home/`, laid out like `~` (`~/projects` without `node_modules`/`.venv`/`.terraform`). It also saves to `extra/` the user-scope Claude Code MCP servers and a full copy of `~/.claude.json` (never restored whole; a project-local MCP server is only in there), writes a git report of every repo and worktree, and puts its own copy of `homedir-restore` and the manifest next to them. To back up something new, add a line to the manifest in the group the restore should bring it back with. Safari's settings need Full Disk Access for your terminal (System Settings → Privacy & Security); without it the backup lists them as failed.
    ```sh
    # Everything the manifest lists, work and personal (~/Documents, ~/Desktop, ~/Downloads) included;
    # --omit-work or --omit-personal leaves that group out

@@ -21,8 +21,9 @@ Usage: $(basename "$0") [--from DIR] [--only LIST | --all] [--guided] [--dry-run
 A restored file replaces the one here, homedir's copies of the tool configs included (compare them with homedir's
 afterwards: homedir-sync); nothing is deleted and a symlink here stays. A directory leaves out the manifest items
 inside it, which come back with their own group (.config/git/config-work with work).
-Quit Claude (the app and any claude session), iTerm2, VS Code, Obsidian, Zed, Viscosity and Insomnia first (run it
-from Terminal.app): a running app rewrites its settings when it quits.
+Quit Claude (the app and any claude session), iTerm2, Safari, VS Code, Obsidian, Zed, Viscosity and Insomnia first
+(run it from Terminal.app): a running app rewrites its settings when it quits. Terminal's own settings then wait for
+a run from iTerm2. Safari's also need Full Disk Access for Terminal, and Safari opened once on this Mac.
 EOF
 }
 
@@ -368,7 +369,7 @@ copy_file() {
   if [ "$rc" = 0 ]; then
     secure "$2"
     # A copy kept beside the item is outside it
-    if [ -n "${3:-}" ]; then secure "$2" "$dst"; fi
+    if [ -n "${3:-}" ]; then secure "$2" "$dst"; else reload_after "$1"; fi
     return 0
   fi
   FAILED+=("~/$1 (rsync exit $rc)")
@@ -438,10 +439,49 @@ file_unit() {
   fi
 }
 
-# plist_unit REL INDEX: a Library/Preferences plist, compared and restored through defaults
+# running_app DOMAIN: the app that, running now, would write its in-memory settings over an import of DOMAIN, and
+# where to run this from instead. ps, as pgrep skips its own ancestors and this may run inside either terminal;
+# iTerm2's iTermServer doesn't count.
+running_app() {
+  case "$1:$(ps -axo comm=)" in
+    com.googlecode.iterm2:*/MacOS/iTerm2*) echo "iTerm2: run this from Terminal.app" ;;
+    com.apple.Terminal:*/Terminal.app/Contents/MacOS/Terminal*) echo "Terminal: run this from iTerm2" ;;
+    com.apple.Safari:*/Safari.app/Contents/MacOS/Safari*) echo Safari ;;
+    *) return 1 ;;
+  esac
+}
+
+# reload_after REL: have what reads the restored ~/REL pick it up now rather than at the next login. Only on the login
+# home: a test's HOME must not restart the real Dock.
+reload_after() {
+  [ "$PREFS" = defaults ] || return 0
+  case "$1" in
+    */com.apple.symbolichotkeys.plist)
+      /System/Library/PrivateFrameworks/SystemAdministration.framework/Resources/activateSettings -u ;;
+    */com.apple.dock.plist) killall Dock ;;
+    */com.apple.wallpaper/Store/Index.plist) killall WallpaperAgent ;;
+    *) return 0 ;;
+  esac || echo "    could not apply ~/$1 now: it applies after a logout" >&2
+}
+
+# plist_unit REL INDEX: a Library/Preferences plist (an app's own, or one in its sandbox container), compared and
+# restored through defaults
 plist_unit() {
-  local rel=$1 src="$FROM/home/$1" domain state
+  local rel=$1 src="$FROM/home/$1" domain state why='' app
   domain=$(basename "$rel" .plist)
+  # Another app's container: the app makes it on first launch, and without Full Disk Access defaults sees an empty
+  # domain there (and an import would replace the app's settings with nothing)
+  case "$rel" in
+    Library/Containers/*)
+      if [ ! -d "$HOME/${rel%%/Data/*}" ]; then why="open the app once and quit it"
+      elif ! ls "$HOME/${rel%%/Data/*}/Data" >/dev/null 2>&1; then why="give the terminal Full Disk Access"; fi
+      if [ -n "$why" ]; then
+        line "~/$rel" "left out: $why, then run again"
+        if [ "$PLAN" = 0 ]; then FAILED+=("~/$rel ($why)"); fi
+        return 0
+      fi
+      ;;
+  esac
   if ! defaults read "$domain" >/dev/null 2>&1; then
     state=new
   elif cmp -s <(defaults export "$domain" - | plutil -convert xml1 -o - -) <(plutil -convert xml1 -o - "$src"); then
@@ -467,8 +507,13 @@ plist_unit() {
       *) return 0 ;;
     esac
   fi
+  if app=$(running_app "$domain"); then
+    FAILED+=("~/$rel (quit $app)")
+    return 0
+  fi
   if defaults import "$domain" "$src"; then
     line "~/$rel" "imported ($state)"
+    reload_after "$rel"
   else
     FAILED+=("~/$rel (defaults import)")
   fi
@@ -555,7 +600,7 @@ do_unit() {
     return 0
   fi
   case "$rel" in
-    Library/Preferences/*.plist)
+    Library/Preferences/*.plist | Library/Containers/*/Data/Library/Preferences/*.plist)
       case "$PREFS" in
         defaults) plist_unit "$rel" "$idx" ;;
         file) file_unit "$rel" "$idx" ;;

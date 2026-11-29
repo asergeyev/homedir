@@ -15,7 +15,7 @@ A personal Mac setup. README.md is the user guide and each script's header says 
 
 ## Constraints
 
-- The restore and 01–03 run on a fresh Mac, maybe offline, before the Command Line Tools. They may use only what macOS ships: `/bin/bash` 3.2, openrsync, `/usr/bin/jq`, `defaults`, `plutil`, `dscl`, `osascript`, the BSD userland. `git`, `python3`, `swift` and `make` are only stubs there, so anything needing them gets a fallback.
+- The restore, 01 and 03 run on a fresh Mac, maybe offline, before the Command Line Tools. They may use only what macOS ships: `/bin/bash` 3.2, openrsync, `/usr/bin/jq`, `defaults`, `plutil`, `dscl`, `osascript`, the BSD userland. `git`, `python3`, `swift` and `make` are only stubs there, so anything needing them gets a fallback.
 - Bash 3.2 everywhere: no `mapfile`, associative arrays or `${v,,}`; `${a[@]+"${a[@]}"}` for a possibly empty array under `set -u`. BSD tools: no `grep -P`, `date -d`, `stat -c` or bare `sed -i`.
 - `sudo` only through `as_root "<why>" cmd…` (lib/common.sh), so a password prompt always follows a line saying why. Git that fetches runs after `anon_git`: anonymous, no SSH agent, so it never needs 1Password; only private sources turn it off with `anon_git_off` in a subshell and say so first. The VM provisioning scripts (passwordless sudo in the guest) are exempt.
 - Scripts are re-runnable and move a file in the way to `<file>.bak.<time>`. Markdown not hard-wrapped; shell snippets start with a `#` comment.
@@ -24,7 +24,7 @@ A personal Mac setup. README.md is the user guide and each script's header says 
 
 ## Testing
 
-- Never execute 01, 02, 04–10, 90, `homedir-upgrade` (runs 04) or `homedir-prune`: whatever `$HOME` is, they change the real preferences, apps, OrbStack and caches.
+- Never execute 01, 04–10, 90, `homedir-upgrade` (runs 04) or `homedir-prune`: whatever `$HOME` is, they change the real preferences, apps, OrbStack and caches.
 - `test/check.sh` after changing any script: it must end with "All passed". A new behaviour of the backup or restore gets its check there, and an odd file it must handle goes into `make-fixture.sh`.
 - Backup and restore by hand: `test/make-fixture.sh [DIR]` builds a fake old home, its backup and a new home, and prints the restore command. Run both only with `HOME` set to a fixture home, never on the real `~` or `~/BACKUP_FOLDER`. Under a HOME other than the login one, plists are plain files, so `defaults` never touches the real preferences.
 - 03 and `homedir-sync` also run only with a scratch `HOME` when testing them; the config review (`conf/review-configs.md`) runs `homedir-sync` on the real `~` by design.

@@ -11,7 +11,7 @@ as_root() {
   if sudo -n true 2>/dev/null; then
     echo "==> sudo (already authorised): $why" >&2
   else
-    echo "==> sudo: $why; the password prompt below is for your macOS login" >&2
+    echo "==> sudo: $why (Touch ID, or your macOS login password)" >&2
   fi
   sudo "$@"
 }

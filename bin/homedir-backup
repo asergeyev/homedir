@@ -146,6 +146,21 @@ leftover() {
   [ -n "$(find "$d" ${prune[@]+"${prune[@]}"} ! -type d -print -quit 2>/dev/null)" ]
 }
 
+# export_plist <path> <dst>: ~/<path> through defaults, which finds a sandboxed app's domain in its container by
+# itself. Without Full Disk Access it gets an empty domain there and still exits 0, so that fails here instead.
+export_plist() {
+  local path=$1 dst=$2
+  case "$path" in
+    Library/Containers/*)
+      if ! ls "$HOME/${path%%/Data/*}/Data" >/dev/null 2>&1; then
+        FAILED+=("~/$path (give the terminal Full Disk Access: System Settings > Privacy & Security)")
+        return 0
+      fi
+      ;;
+  esac
+  defaults export "$(basename "$path" .plist)" "$dst" || FAILED+=("~/$path (defaults export)")
+}
+
 # backup_item <path>: copy ~/<path> to <backup>/home/<path>. rsync -rlptgo is -a without -D: sockets, FIFOs and
 # devices are skipped with a note, as a copy of one is no use and copying a socket fails
 backup_item() {
@@ -155,11 +170,11 @@ backup_item() {
   [ -e "$src" ] || [ -L "$src" ] || return 0
   echo "    ~/$path"
   case "$path" in
-    Library/Preferences/*.plist)
+    Library/Preferences/*.plist | Library/Containers/*/Data/Library/Preferences/*.plist)
       mkdir -p "$(dirname "$dst")"
       case "$PREFS" in
         # Read through cfprefsd: the plist on disk can lag behind the running app
-        defaults) defaults export "$(basename "$path" .plist)" "$dst" || FAILED+=("~/$path (defaults export)") ;;
+        defaults) export_plist "$path" "$dst" ;;
         file) rsync -rlptgo "$src" "$dst" || FAILED+=("~/$path (rsync exit $?)") ;;
         *) FAILED+=("~/$path (not exported: dscl can't tell whether ~ is the login home)") ;;
       esac
