@@ -6,8 +6,10 @@
 # (Docker CLI, compose, and buildx come bundled with OrbStack.app.)
 # --upgrade (what homedir-upgrade runs) also brings what is already installed to its newest version: mise and its
 # tools, the uv Pythons' patch releases, the ClickHouse client and the two CLIs. The Go tools always reinstall at
-# @latest.
+# @latest. Git runs anonymous (lib/common.sh anon_git), so the public fetches never ask 1Password; only the private Go
+# tools from ~/.zprofile-work use your git config and SSH agent, and the script says so before them.
 set -euo pipefail
+. "$(dirname "$0")/../lib/common.sh"
 
 UPGRADE=0
 case "${1:-}" in
@@ -23,6 +25,8 @@ mkdir -p "$HOME/.local/bin" "$HOME/.local/share" "$HOME/go/bin" "$HOME/Library/F
 export PATH="$HOME/.local/share/mise/shims:$HOME/.local/bin:$HOME/go/bin:$PATH"
 # Go tools land in ~/go/bin; a set GOBIN also keeps mise from pointing it at the per-version Go dir
 export GOBIN="$HOME/go/bin"
+# Public sources only from here: no SSH rewrites, credential helpers or 1Password prompts behind mise, go or uv
+anon_git
 
 echo "==> 1/6 Installing mise..."
 if ! command -v mise >/dev/null 2>&1; then
@@ -69,13 +73,17 @@ go install mvdan.cc/garble@latest
 go install github.com/awslabs/amazon-ecr-credential-helper/ecr-login/cli/docker-credential-ecr-login@latest
 # Private Go tools from your work settings, restored with the SSH keys in README step 2: ~/.zprofile-work lists them in
 # GO_WORK_TOOLS and sets their GOPRIVATE, and ~/.config/git/config-work rewrites their URLs to SSH
-if [ -f "$HOME/.zprofile-work" ]; then
+if [ -f "$HOME/.zprofile-work" ]; then (
   # shellcheck source=/dev/null
   . "$HOME/.zprofile-work"
-  for tool in ${GO_WORK_TOOLS:-}; do
-    go install "$tool"
-  done
-fi
+  if [ -n "${GO_WORK_TOOLS:-}" ]; then
+    echo "==> Private Go tools over SSH with your git config: 1Password may ask to approve the key"
+    anon_git_off
+    for tool in $GO_WORK_TOOLS; do
+      go install "$tool"
+    done
+  fi
+); fi
 
 echo "==> 6/6 Installing the Claude Code and Antigravity CLIs and Fira Code font..."
 if ! command -v claude >/dev/null 2>&1; then

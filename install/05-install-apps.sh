@@ -6,17 +6,17 @@ set -euo pipefail
 . "$(dirname "$0")/../lib/funcs.sh"
 
 try_install install_zip_app "Visual Studio Code" "https://update.code.visualstudio.com/latest/darwin-arm64/stable"
-# 1Password is installed by hand in README step 2: GitHub SSH needs its agent before homedir is cloned
+# 1Password is installed by hand in README step 2: its SSH agent pushes to GitHub and fetches 04's private Go tools
 try_install install_zip_app "iTerm" "https://iterm2.com/downloads/stable/latest"
 try_install install_dmg_app "Obsidian" "$(gh_asset_url 'obsidianmd/obsidian-releases' '^Obsidian-[0-9.]+\.dmg$')"
 try_install install_zip_app "Claude" "$(claude_zip_url)"
 try_install install_dmg_app "Antigravity" "$(antigravity_dmg_url)"
 try_install install_dmg_app "Slack" "https://slack.com/ssb/download-osx-silicon"
-try_install install_dmg_app "Signal" "https://updates.signal.org/desktop/signal-desktop-mac-arm64.dmg"
+try_install install_dmg_app "Signal" "$(signal_dmg_url)"
+# Open it once afterwards for its command-line tools (README step 3)
+try_install install_dmg_app "OrbStack" "https://orbstack.dev/download/stable/latest/arm64"
 
 echo ""
-echo "By hand (download portal only): OrbStack.app from https://orbstack.dev"
-echo ""
 echo "Next: ./install/06-install-optional-apps.sh and ./install/07-install-safari-extensions.sh ask about the"
-echo "optional apps; then OrbStack (README step 3)."
+echo "optional apps; then open OrbStack once (README step 3)."
 report_failed

@@ -103,6 +103,9 @@ if ! command -v mise >/dev/null 2>&1; then
 fi
 
 export PATH="$HOME/.local/share/mise/shims:$HOME/.local/bin:$PATH"
+# Commands run from the Mac's cwd, and above it mise finds the Mac's ~/.config/mise/config.toml: a project config
+# here, which it refuses until trusted
+if [ -f "$MAC_HOME/.config/mise/config.toml" ]; then mise trust "$MAC_HOME/.config/mise/config.toml"; fi
 
 # Python 3.12: 3.13+ rejects irregular CA ("Basic Constraints of CA cert not marked critical").
 # Re-running with an existing ansible on another Python makes uv rebuild its environment.

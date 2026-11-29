@@ -4,6 +4,7 @@
 # ~/Pictures/Screenshots, ~/projects in the Finder sidebar. Turns the firewall on (asking for an admin password when
 # it's off) and says whether FileVault is off. Safe to re-run.
 set -euo pipefail
+. "$(dirname "$0")/../lib/common.sh"
 
 echo "==> Keyboard: fast key repeat, ⌘' for Show Writing Tools (apply after logging out and back in)..."
 defaults write NSGlobalDomain KeyRepeat -int 2
@@ -57,7 +58,7 @@ echo "==> Security: the firewall on, FileVault checked..."
 FW=/usr/libexec/ApplicationFirewall/socketfilterfw
 case "$("$FW" --getglobalstate 2>&1)" in
   *disabled*)
-    sudo "$FW" --setglobalstate on >/dev/null ||
+    as_root "turn the macOS firewall on" "$FW" --setglobalstate on >/dev/null ||
       echo "    could not turn the firewall on: System Settings > Network > Firewall"
     ;;
 esac

@@ -64,24 +64,27 @@ First save the old Mac's state ([Saving Mac state before reinstall](#saving-mac-
 
 ### 2. 1Password, secrets, homedir, macOS preferences, host tools
 
-GitHub SSH goes through 1Password's SSH agent (the restored `~/.ssh/config` points `github.com` at it), so 1Password comes first: download it from https://1password.com/downloads/mac, sign in, and turn on **Settings → Developer → Use the SSH agent**. Then:
+GitHub SSH goes through 1Password's SSH agent (the restored `~/.ssh/config` points `github.com` at it). homedir is public, so it clones anonymously over https and only pushes go over SSH; 04's private Go tools need the agent too, so set 1Password up first: download it from https://1password.com/downloads/mac, sign in, and turn on **Settings → Developer → Use the SSH agent**. Then:
 
 ```sh
 # Re-link the backup folder on the external drive (named for the day the backup was made)
 ln -sfn /Volumes/<Drive>/reinstall.<YYYY-MM-DD> ~/BACKUP_FOLDER
 
-# Secrets first, so git can clone over SSH, and the work group: work zsh and git settings, AWS, kube, CAs, glab,
-# Viscosity, Insomnia, the ClickHouse MCP servers (a personal Mac: --only secrets). The backup carries this script.
+# Secrets first (SSH keys for pushing and for 04's private Go tools) and the work group: work zsh and git settings,
+# AWS, kube, CAs, glab, Viscosity, Insomnia, the ClickHouse MCP servers (a personal Mac: --only secrets). The backup
+# carries this script.
 bash ~/BACKUP_FOLDER/homedir-restore --only secrets,work
 
-# Clone homedir
+# Clone homedir anonymously: no git config (so no SSH rewrite from config-work) and no prompts, so 1Password stays out
+# of it; pushes still go over SSH
 mkdir -p ~/projects
-git clone git@github.com:asergeyev/homedir.git ~/projects/homedir
+GIT_CONFIG_GLOBAL=/dev/null GIT_TERMINAL_PROMPT=0 git clone https://github.com/asergeyev/homedir.git ~/projects/homedir
 cd ~/projects/homedir
+git remote set-url --push origin git@github.com:asergeyev/homedir.git
 
 # macOS preferences: key repeat speed and delay, mouse pointer speed and size, ⌘' for Writing Tools, file extensions,
-# the screenshot folder, ~/projects in the Finder sidebar; the firewall on (asks for an admin password) and a FileVault
-# check
+# the screenshot folder, ~/projects in the Finder sidebar; the firewall on (says why, then asks for an admin password)
+# and a FileVault check
 ./install/01-macos-defaults.sh
 
 # 4 desktops on the main display, for the ⌘1–⌘4 shortcuts step 4 restores: clicks "+" in Mission Control, so macOS
@@ -122,7 +125,7 @@ What gets installed and why: [`APPS.md`](APPS.md).
    # Asks about each: Safari extensions (App Store); turn them on in Safari > Settings > Extensions
    ./install/07-install-safari-extensions.sh
    ```
-2. Install **OrbStack** by hand from https://orbstack.dev. Open it once and let it install its command-line tools (`orb`, `orbctl`, `docker`, `kubectl` into `/usr/local/bin`; it asks for an admin password). Its machines come in step 4.
+2. Open **OrbStack** (05 installed it) once and let it install its command-line tools (`orb`, `orbctl`, `docker`, `kubectl` into `/usr/local/bin`; it asks for an admin password). Its machines come in step 4.
 3. Link the VS Code CLI and install the curated extensions:
    ```sh
    # VS Code CLI link and extensions

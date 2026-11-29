@@ -6,7 +6,7 @@ set -euo pipefail
 SRC="$(cd "$(dirname "$0")/.." && pwd)"
 
 command -v orbctl >/dev/null 2>&1 || {
-  echo "OrbStack CLI ('orbctl') not found. Install OrbStack from https://orbstack.dev first." >&2
+  echo "OrbStack CLI ('orbctl') not found. Open OrbStack once (05 installs it) so it adds its CLI." >&2
   exit 1
 }
 

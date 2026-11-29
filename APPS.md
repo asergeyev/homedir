@@ -5,7 +5,7 @@
 - `./install/07-install-safari-extensions.sh` — asks about each Safari extension (Mac App Store).
 - `./install/09-install-photo-apps.sh` — the photo machine only: asks about each photo app.
 - Apps marked *off* are skipped; run the script with `--all` to be asked about them too.
-- By hand: 1Password (README step 2, before homedir is cloned) and OrbStack (download portal only).
+- By hand: 1Password (README step 2, before homedir is cloned).
 
 ## Always installed
 - **1Password** (by hand; turn on its SSH Agent, which GitHub SSH goes through, and add the browser extension)
@@ -15,7 +15,7 @@
 - **Claude.app** + **Claude Code CLI** (the CLI is installed by `04-bootstrap-host.sh`)
 - **Antigravity.app** + **Antigravity CLI** (`agy`, installed by `04-bootstrap-host.sh`; current choice over Antigravity IDE)
 - **Slack**, **Signal**
-- By hand: **OrbStack** (`https://orbstack.dev` — Docker engine + `dev` & `clickhouse` Linux machines)
+- **OrbStack** (Docker engine + `dev` & `clickhouse` Linux machines; open it once for its command-line tools)
 
 ## Optional (`06-install-optional-apps.sh` asks)
 - **Productivity:** Notion, Linear; off: TickTick

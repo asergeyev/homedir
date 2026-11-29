@@ -2,6 +2,9 @@
 # funcs.sh — Helpers the app installers (install/05, 06, 07 and 09) source: vendor downloads, Mac App Store installs
 # through mas, a y/N question per optional app, and --all for the apps marked off. Not run on its own.
 
+# shellcheck source=common.sh
+. "$(dirname "${BASH_SOURCE[0]}")/common.sh"
+
 # /usr/local/bin last: the mas .pkg installs there
 export PATH="$HOME/.local/share/mise/shims:$HOME/.local/bin:$PATH:/usr/local/bin"
 # Where apps go and where "already installed" is checked; a test can point it at an empty folder
@@ -81,7 +84,29 @@ install_pkg_app() {
   echo "==> Installing ${app_name} (pkg)..."
   tmp=$(mktemp -d) || return 1
   if curl -fL "$url" -o "$tmp/app.pkg"; then
-    sudo installer -pkg "$tmp/app.pkg" -target / || rc=$?
+    as_root "install the ${app_name} .pkg" installer -pkg "$tmp/app.pkg" -target / || rc=$?
+  else
+    rc=1
+  fi
+  rm -rf "$tmp"
+  return "$rc"
+}
+
+# run_zip_installer <name> <url>: for a vendor zip that holds an installer app rather than the app (Logi Options+):
+# run the installer and wait for it to quit. The caller's want checks whether the app itself is already installed.
+run_zip_installer() {
+  local app_name=$1 url=$2 tmp found rc=0
+  [ -n "$url" ] || { echo "Skipping ${app_name}: empty download URL" >&2; return 1; }
+  echo "==> Running the ${app_name} installer: finish it in its window..."
+  tmp=$(mktemp -d) || return 1
+  if curl -fL "$url" -o "$tmp/app.zip" && ditto -xk "$tmp/app.zip" "$tmp/out"; then
+    found=$(find "$tmp/out" -maxdepth 2 -name "*.app" | head -n 1)
+    if [ -n "$found" ]; then
+      open -W "$found" || rc=$?
+    else
+      echo "No .app found in $url" >&2
+      rc=1
+    fi
   else
     rc=1
   fi
@@ -109,6 +134,14 @@ antigravity_dmg_url() {
   curl -fsSL "https://antigravity.google/download" \
     | grep -oE 'https://[^"]+/antigravity-hub/[^"]+/darwin-arm/Antigravity\.dmg' \
     | head -n 1
+}
+
+# Signal's auto-update feed names the current universal dmg; it has no unversioned link.
+signal_dmg_url() {
+  curl -fsSL "https://updates.signal.org/desktop/latest-mac.yml" \
+    | grep -oE 'signal-desktop-mac-universal-[0-9.]+\.dmg' \
+    | head -n 1 \
+    | sed 's|^|https://updates.signal.org/desktop/|'
 }
 
 # try_install <installer> <app name> <url>: install one app; on failure record it and carry on.
@@ -186,7 +219,7 @@ ensure_mas() {
     [ -n "$url" ] || { echo "No arm64 .pkg in mas's latest release" >&2; return 1; }
     tmp=$(mktemp -d) || return 1
     if curl -fsSL "$url" -o "$tmp/mas.pkg"; then
-      sudo installer -pkg "$tmp/mas.pkg" -target / || rc=$?
+      as_root "install the mas .pkg into /usr/local/bin" installer -pkg "$tmp/mas.pkg" -target / || rc=$?
     else
       rc=1
     fi
