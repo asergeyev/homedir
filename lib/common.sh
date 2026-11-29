@@ -19,17 +19,10 @@ as_root() {
 # anon_git: export what makes every git run after it (git itself, or go and mise fetching through it) anonymous: no
 # global or system config, so no SSH insteadOf rewrites and no credential helpers (the CLT's osxkeychain); ssh with no
 # agent, keys or prompts, so an ssh URL fails at once instead of asking 1Password; and no terminal prompt for a
-# password. Public https fetches work as before. Undo it in a subshell with anon_git_off for what must authenticate.
+# password. Public https fetches work as before. What must authenticate (11-work-tools.sh) runs without it.
 anon_git() {
-  ANON_GIT_SAVED_SOCK=${SSH_AUTH_SOCK:-}
   export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 GIT_TERMINAL_PROMPT=0
   export GIT_ASKPASS=/usr/bin/false SSH_ASKPASS=/usr/bin/false
   export GIT_SSH_COMMAND='ssh -F /dev/null -o BatchMode=yes -o IdentityAgent=none -o IdentitiesOnly=yes'
   unset SSH_AUTH_SOCK
-}
-
-# anon_git_off: back to the user's git config and SSH agent (1Password), after anon_git
-anon_git_off() {
-  unset GIT_CONFIG_GLOBAL GIT_CONFIG_NOSYSTEM GIT_TERMINAL_PROMPT GIT_ASKPASS SSH_ASKPASS GIT_SSH_COMMAND
-  if [ -n "${ANON_GIT_SAVED_SOCK:-}" ]; then export SSH_AUTH_SOCK=$ANON_GIT_SAVED_SOCK; fi
 }
