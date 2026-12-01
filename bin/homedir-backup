@@ -2,8 +2,9 @@
 # homedir-backup — Run first when starting a reinstall. Copies every group conf/backup-manifest.txt lists
 # (keys, work files, configs, Claude Code, app profiles, Obsidian, ~/projects, ~/Documents, ~/Desktop, ~/Downloads)
 # into <backup>/home/, laid out exactly like ~, and writes a git report of unpushed work; --omit-work and
-# --omit-personal leave a group out. The backup also gets its own copy of homedir-restore and the manifest, so
-# on the new Mac it can restore the SSH keys before homedir is cloned.
+# --omit-personal leave a group out. Contacts go to <backup>/extra/ for importing by hand; the restore never brings
+# them back. The backup also gets its own copy of homedir-restore and the manifest, so on the new Mac it can restore
+# the SSH keys before homedir is cloned.
 set -euo pipefail
 
 usage() {
@@ -161,6 +162,18 @@ export_plist() {
   defaults export "$(basename "$path" .plist)" "$dst" || FAILED+=("~/$path (defaults export)")
 }
 
+# export_vcards: every card Contacts shows, as one vCard file on stdout. Contacts reads the login user's own
+# contacts whatever $HOME says, and is quit again if this started it
+export_vcards() {
+  osascript <<'EOF'
+set wasRunning to application "Contacts" is running
+tell application "Contacts" to set cards to vcard of every person
+if not wasRunning then tell application "Contacts" to quit
+set AppleScript's text item delimiters to ""
+return cards as text
+EOF
+}
+
 # backup_item <path>: copy ~/<path> to <backup>/home/<path>. rsync -rlptgo is -a without -D: sockets, FIFOs and
 # devices are skipped with a note, as a copy of one is no use and copying a socket fails
 backup_item() {
@@ -267,6 +280,29 @@ if [ -f "$HOME/.claude.json" ]; then
       --args ${DROP[@]+"${DROP[@]}"} >"$REAL_DEST/extra/mcpServers.json" || FAILED+=("extra/mcpServers.json (jq)")
   fi
 fi
+
+echo "==> Contacts, for importing by hand (never restored)"
+# contacts.vcf holds what Contacts shows. AddressBook/ is a raw copy of its whole store, a last resort: every
+# account's cards, those of an account Contacts hides included, copied while contactsd may be writing to it.
+# Copying the store back over a live one could corrupt it, so neither is a manifest item.
+AB='Library/Application Support/AddressBook'
+rm -rf "$REAL_DEST/extra/contacts.vcf" "$REAL_DEST/extra/AddressBook"
+if [ -d "$HOME/$AB" ]; then
+  echo "    ~/$AB/ -> extra/AddressBook/"
+  rsync -rlptgo "$HOME/$AB/" "$REAL_DEST/extra/AddressBook/" \
+    || FAILED+=("~/$AB/ (rsync exit $?; give the terminal Full Disk Access: System Settings > Privacy & Security)")
+fi
+case "$PREFS" in
+  defaults)
+    echo "    extra/contacts.vcf (the first time, macOS asks to let the terminal control Contacts)"
+    if ! export_vcards >"$REAL_DEST/extra/contacts.vcf"; then
+      rm -f "$REAL_DEST/extra/contacts.vcf"
+      FAILED+=("extra/contacts.vcf (osascript failed; may the terminal control Contacts? Privacy > Automation)")
+    fi
+    ;;
+  file) echo "    extra/contacts.vcf left out: Contacts would export $(id -un)'s own cards, not this ~'s" ;;
+  *) FAILED+=("extra/contacts.vcf (not exported: dscl can't tell whether ~ is the login home)") ;;
+esac
 
 cp "$MANIFEST" "$REAL_DEST/backup-manifest.txt"
 cp "$BIN_DIR/homedir-restore" "$REAL_DEST/homedir-restore"

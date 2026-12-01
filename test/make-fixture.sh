@@ -4,7 +4,8 @@
 # bin/homedir-backup, and a new home holding a fresh homedir clone, for trying bin/homedir-restore on.
 # The extras test/check.sh needs: a non-ASCII name, a symlink, a FIFO and a socket in a backed-up directory (rsync -8;
 # specials skipped), files in the old home whose names hold [ * ? or \, which the new home has as symlinks to keep
-# (exclude_literal), and a linked worktree of demo on a detached HEAD with a commit no branch has.
+# (exclude_literal), a linked worktree of demo on a detached HEAD with a commit no branch has, and a Contacts store,
+# which the backup sets aside in extra/.
 set -euo pipefail
 
 usage() {
@@ -96,6 +97,7 @@ mkfifo "$OLD/.config/mc/fixture.fifo"
 (cd "$OLD/.config/mc" &&
   perl -MIO::Socket::UNIX -e 'IO::Socket::UNIX->new(Local => "fixture.sock", Listen => 1) or die "socket: $!\n"')
 for n in "${GLOB_NAMES[@]}"; do put .config/zed/ backup "$n"; done
+put 'Library/Application Support/AddressBook/Sources/fixture/' contacts AddressBook-v22.abcddb
 
 echo "==> Backup: $DIR/backup"
 mkdir -p "$DIR/backup"

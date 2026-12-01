@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
 # check.sh — Lint every shell script with shellcheck, then test backup and restore on a fixture (make-fixture.sh):
-# the backup skips what it must and lists unpushed commits, a plan right after it finds everything the same and spots
-# a changed copy, and the restore copes with odd names, symlinks and its guided prompts, then leaves nothing to
-# restore. Prints PASS or FAIL per check and exits 1 if any failed, keeping the fixture to look at. Needs shellcheck
-# (homedir's mise config lists it) and expect (macOS ships it). Never touches the real ~.
+# the backup skips what it must, sets Contacts aside and lists unpushed commits, a plan right after it finds
+# everything the same and spots a changed copy, and the restore copes with odd names, symlinks and its guided
+# prompts, never brings Contacts back, then leaves nothing to restore. Prints PASS or FAIL per check and exits 1 if
+# any failed, keeping the fixture to look at. Needs shellcheck (homedir's mise config lists it) and expect (macOS
+# ships it). Never touches the real ~.
 # shellcheck disable=SC2319 # ok $? reads the test on the line before, as meant
 set -uo pipefail
 
@@ -58,6 +59,8 @@ awk '/^=== demo-wt ===$/, /^$/' "$B/git-report/summary.txt" | grep -qE '^[0-9a-f
 ok $? "the git report lists a commit on a worktree's detached HEAD"
 [ -s "$B/git-report/demo.unstaged.diff" ]
 ok $? "the git report saves an uncommitted change"
+[ -f "$B/extra/AddressBook/Sources/fixture/AddressBook-v22.abcddb" ] && [ ! -e "$B/extra/contacts.vcf" ]
+ok $? "the Contacts store goes to extra/AddressBook/, and under a test HOME no vCard of the real Contacts"
 mkdir -p "$TMP/no-work"
 HOME=$OLD bin/homedir-backup --to "$TMP/no-work" --omit-work >"$TMP/no-work.log" 2>&1 &&
   [ -f "$TMP/no-work/home/.ssh/fixture.txt" ] && [ ! -e "$TMP/no-work/home/.ssh/config-work" ] &&
@@ -122,6 +125,8 @@ HOME=$NEW bin/homedir-restore --from "$B" --all >"$TMP/all.log" 2>&1
 ok $? "--all"
 ! grep -qiE 'error|failed' "$TMP/all.log"
 ok $? "--all prints no error"
+[ ! -e "$NEW/Library/Application Support/AddressBook" ]
+ok $? "--all leaves Contacts out"
 [ -f "$NEW/projects/homedir/new.txt" ] && [ ! -e "$NEW/projects/homedir/old.txt" ]
 ok $? "the homedir clone here is left alone"
 [ "$(git -C "$NEW/projects/demo" log -1 --format=%s 2>/dev/null)" = "not pushed" ]
