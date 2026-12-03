@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # PreToolUse/Bash: warn (never block) on the 3rd+ `git status` call in a
-# session. Budget is ~2 per task: once at start, once pre-commit. The rule
-# lives only here; the memory vault has no note for it.
+# session. Budget is ~2 per task: once at start, once pre-commit, as the
+# memory vault's git-branch-commit-push note also says.
 set -uo pipefail
 
 payload="$(cat)"

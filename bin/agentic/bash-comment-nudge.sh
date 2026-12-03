@@ -14,6 +14,6 @@ if [[ "$first" =~ ^[[:space:]]*# ]]; then
 fi
 
 cat <<'EOF'
-{"hookSpecificOutput":{"hookEventName":"PreToolUse","additionalContext":"Reminder: shell snippets should open with a one-line '# ...' comment saying what the command does (see the shell-snippet-comment memory). The Bash tool's description field is not a substitute. Running anyway - add the comment on the next one."}}
+{"hookSpecificOutput":{"hookEventName":"PreToolUse","additionalContext":"Reminder: every Bash command should open with a one-line '# ...' comment saying what it does (Tooling line of the memory vault's MEMORY.md; subagents included). The Bash tool's description field is not a substitute. Running anyway - add the comment on the next one."}}
 EOF
 exit 0
