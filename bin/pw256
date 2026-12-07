@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# pw256 — print a random 16-20 character password, then a ClickHouse CREATE USER that stores only its SHA-256.
+# pw256 — print a random 26-30 character password, then a ClickHouse CREATE USER that stores only its SHA-256.
 # Usage: pw256 [USER]
 set -euo pipefail
 
-len=$((16 + RANDOM % 5))
+len=$((26 + RANDOM % 5))
 password=$(head -c 32 /dev/urandom | base64 | cut -c "1-$len")
 echo "$password"
 sha=$(printf '%s' "$password" | shasum -a 256 | cut -d' ' -f1)
