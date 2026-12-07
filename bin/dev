@@ -19,6 +19,13 @@ if command -v orb >/dev/null 2>&1; then
   if [ "$#" -eq 0 ]; then
     exec orb -m "$VM"
   else
+    # orb sets the Mac terminal to raw mode while its stdin or stderr is one, even with stdout piped, so
+    # `aws … | less` fought less for the terminal (staircased lines, an echo-less prompt after). With output
+    # not on the terminal, take both off it: the command can't prompt then, and errors still show via cat.
+    if [ ! -t 1 ]; then
+      [ ! -t 0 ] || exec </dev/null
+      [ ! -t 2 ] || exec 2> >(cat >&2)
+    fi
     # OrbStack doesn't document whether commands get a login shell or keep the Mac cwd: force both, so
     # ~/.profile puts mise shims and ~/.local/bin (ansible) on PATH and .terraform-version is found
     exec orb -m "$VM" bash -lc 'cd "$1" 2>/dev/null || true; shift; exec "$@"' dev "$PWD" "$@"
