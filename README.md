@@ -4,7 +4,7 @@ Workstation setup for Apple Silicon macOS with **zero Homebrew**, applied by rei
 
 - **Host macOS:**
   - Xcode Command Line Tools (`git`, `make`, `ssh`, `curl`)
-  - [`mise`](https://mise.jdx.dev/) for runtimes and core CLIs: `go` (latest 1.x), `node`, `pnpm`, `uv`, `jq`, `yq`, `gh`, `glab`, `rg`, `delta`, `oasdiff`, `shellcheck`, `mc` (Midnight Commander, from conda-forge)
+  - [`mise`](https://mise.jdx.dev/) for runtimes and core CLIs: `go` (latest 1.x), `node`, `pnpm`, `rust` (stable, through rustup; `cargo install` puts tools in `~/.cargo/bin`), `uv`, `jq`, `yq`, `gh`, `glab`, `rg`, `delta`, `oasdiff`, `shellcheck`, `mc` (Midnight Commander, from conda-forge)
   - `uv`-managed Python: the newest is the default `python3`/`python` in `~/.local/bin`, with 3.12 alongside for irregular CA clients
   - Go tools in `~/go/bin` (`gopls`, `gofumpt`, `golangci-lint-v2`, `dlv`, `garble`, `protoc-gen-go`, `docker-credential-ecr-login`; the private ones your `~/.zprofile-work` lists come with [work](#6-add-work-any-time-later))
   - OrbStack for `docker`, `docker compose`, `docker buildx` and the Linux machines below, with one 20 GB memory limit for all of them, not started at login. Docker's `credsStore` is `ecr-login`, so ECR images pull with your `AWS_PROFILE`; other registries pull anonymously.
@@ -123,6 +123,12 @@ What gets installed and why: [`APPS.md`](APPS.md).
 
    # Asks about each: Safari extensions (App Store); turn them on in Safari > Settings > Extensions
    ./install/07-install-safari-extensions.sh
+   ```
+   To remove an optional app later, uninstall an App Store one with mas. Drag any other one from `/Applications` to the Trash; Zoom (a .pkg) and Logi Options+ (an installer) also put files outside the app, which this leaves behind. 06 and 07 offer a removed app again on the next run: put `off` in front of its line, or delete the line, to stop that.
+   ```sh
+   # Remove an App Store app; its id is the first argument on its mas_app line in 06 or 07, or comes from `mas list`
+   sudo mas uninstall --dry-run <id>
+   sudo mas uninstall <id>
    ```
 2. Open **OrbStack** (05 installed it) once and let it install its command-line tools (`orb`, `orbctl`, `docker`, `kubectl` into `/usr/local/bin`; it asks for an admin password). Its machines come in step 4.
 3. Link the VS Code CLI (and Zed's, if 06 installed Zed) and install the curated extensions:

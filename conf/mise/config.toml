@@ -4,6 +4,9 @@
 go = "1"
 node = "24"
 pnpm = "latest"
+# Rust through rustup, which mise installs: toolchains in ~/.rustup, cargo in ~/.cargo. `mise upgrade` updates the
+# stable channel in place, so there is one toolchain, never one per release
+rust = "stable"
 uv = "latest"
 
 # Core host CLIs
@@ -21,5 +24,6 @@ yq = "latest"
 [settings]
 # `go install` goes to ~/go/bin (on PATH in .zprofile), not into the per-version Go dir a Go upgrade drops
 go.set_gobin = false
-# Not python (uv reads .python-version) or terraform (it lives in the dev VM; a host copy would shadow the vm-shim)
-idiomatic_version_file_enable_tools = ["node"]
+# Not python (uv reads .python-version) or terraform (it lives in the dev VM; a host copy would shadow the vm-shim).
+# rust: a repo's rust-toolchain.toml picks its toolchain over the global stable
+idiomatic_version_file_enable_tools = ["node", "rust"]

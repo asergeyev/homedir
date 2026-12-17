@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # 04-bootstrap-host.sh [--upgrade] — Install host toolchain with ZERO Homebrew (Apple Silicon, Option A + OrbStack).
-# Installs: mise (+ Go, Node, pnpm, uv, delta, gh, glab, jq, oasdiff, rg, shellcheck, yq, mc), Python via uv,
+# Installs: mise (+ Go, Node, pnpm, Rust, uv, delta, gh, glab, jq, oasdiff, rg, shellcheck, yq, mc), Python via uv,
 # ClickHouse client, Claude Code and Antigravity CLIs, Go dev tools (gopls, gofumpt, golangci-lint-v2, dlv, garble,
 # protoc-gen-go, docker-credential-ecr-login), and Fira Code font; the private Go tools come with 11-work-tools.sh.
 # (Docker CLI, compose, and buildx come bundled with OrbStack.app.)
